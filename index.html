@@ -41,6 +41,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .row{display:grid;grid-template-columns:44px minmax(0,1.3fr) minmax(0,2fr) 110px 76px;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
 .row.has{background:#f3f8ee}
+.srow{display:grid;grid-template-columns:44px minmax(0,1fr) 170px 130px;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--line)}.srow:first-child{border-top:0}.srow.has{background:#f3f8ee}.srow .op{background:var(--yel);text-align:center}.au{color:var(--soft);font-size:14px;text-align:end}
 .no{color:var(--soft);font-size:14px}
 .nm{font-weight:600;overflow-wrap:anywhere}
 .nm small{display:block;font-weight:400;color:var(--soft);font-size:13px}
@@ -91,6 +92,7 @@ table{border-collapse:collapse;font-variant-numeric:tabular-nums}
  .row{grid-template-columns:34px minmax(0,1fr) 92px 60px;gap:6px 8px;padding:8px 10px}
  .row .chips{grid-column:2/-1;grid-row:2}.row .chips:empty{display:none}
  .mhead{display:none}
+ .srow{grid-template-columns:34px minmax(0,1fr) 100px;gap:2px 8px;padding:8px 10px}.srow .au{grid-column:2;grid-row:2;text-align:start}.srow .op{grid-column:3;grid-row:1/3}
  .mrow{grid-template-columns:repeat(4,minmax(0,1fr));padding:10px}
  .mrow>.no{display:none!important}.mrow .nm{grid-column:1/-1}
  .mrow>span:not(.nm),.mrow>label{display:block;text-align:center}
@@ -130,7 +132,7 @@ const KM=['មករា','កុម្ភៈ','មីនា','មេសា','ឧ
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const dmy=d=>d?`${+d.slice(8)}/${+d.slice(5,7)}/${d.slice(2,4)}`:'';
 const my=d=>d?`${MON[+d.slice(5,7)-1]}-${d.slice(2,4)}`:'';
-const TABS=[['day','ប្រចាំថ្ងៃ'],['month','ប្រចាំខែ'],['sum','សំរង់ខែ'],['card','សលាកបត្រ'],['rep','របាយការណ៍']];
+const TABS=[['day','ប្រចាំថ្ងៃ'],['month','ប្រចាំខែ'],['sum','សំរង់ខែ'],['card','សលាកបត្រ'],['rep','របាយការណ៍'],['set','កំណត់']];
 const now=new Date(), today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
 const periodOf=d=>{let y=+d.slice(0,4),m=+d.slice(5,7);if(+d.slice(8)>=26&&++m>12){m=1;y++}return `${y}-${pad(m)}`};
 /* ថ្ងៃទាំងអស់ក្នុងវគ្គ៖ ២៦ ដល់ចុងខែមុន (២៨-៣១) + ១ ដល់ ៩ | ១០ ដល់ ២៥ */
@@ -203,6 +205,7 @@ async function go(p){
  }catch(e){busy=false;if(e.auth){store('osoth-code','');connect(e.message);return}$('#stat').textContent='មានបញ្ហា';$('#main').innerHTML=`<p class="empty">ទាញទិន្នន័យមិនបាន៖ ${esc(e.message||e)}<br><br><button class="btn pri" id="again">ព្យាយាមម្តងទៀត</button> <button class="btn" id="re">ប្តូរការភ្ជាប់</button></p>`;$('#re').onclick=()=>connect();$('#again').onclick=()=>go(p)}}
 function apply(o){
  S.c=null;
+ if(o.t==='n'){S.sign=o.val;return}
  if(o.t==='d'){if(periodOf(o.date).slice(0,4)!=S.year)return;const k=o.date+'|'+o.key;o.val?S.daily[k]=o.val:delete S.daily[k];return}
  if(o.p.slice(0,4)!=S.year)return;
  if(o.t==='m'){const r=S.monthly[o.p+'|'+o.key]||={open:null,in:null,out:null,out1:null,exp:''};r[o.f]=o.f==='exp'?o.val:o.val===''?null:+o.val}
@@ -211,7 +214,7 @@ function apply(o){
 /* ---------- អេក្រង់ ---------- */
 function render(){
  if(!S)return;$('#tabs').innerHTML=TABS.map(([k,t])=>`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${t}</button>`).join('');
- ({day:vDay,month:vMonth,sum:vSum,card:vCard,rep:vRep})[tab]()}
+ ({day:vDay,month:vMonth,sum:vSum,card:vCard,rep:vRep,set:vSet})[tab]()}
 const pick=()=>`<label>ខែរបាយការណ៍<input type="month" id="per" min="2026-01" value="${period}"></label>`;
 const find=()=>`<label class="grow">ស្វែងរកថ្នាំ<input type="search" id="q" placeholder="ឈ្មោះ កូដ ឬលេខរៀង" value="${esc(q)}"></label>`;
 
@@ -258,6 +261,23 @@ function vCard(){
  const to=n=>{drug=ds[(i+n+ds.length)%ds.length].k;render()};$('#prev').onclick=()=>to(-1);$('#next').onclick=()=>to(1);$('#sel').onchange=e=>{drug=e.target.value;render()};
  $('#yr').onchange=e=>go(e.target.value+period.slice(4));$('#one').onclick=()=>out(pCard(ds[i]),'A4 portrait');$('#all').onclick=()=>out(ds.map(pCard).join(''),'A4 portrait')}
 
+/* ---------- កំណត់៖ ឈ្មោះ និងស្តុកដើមឆ្នាំ ---------- */
+function vSet(){
+ let ys='';for(let y=2026;y<=Math.max(+today.slice(0,4)+1,S.year);y++)ys+=`<option ${y==S.year?'selected':''}>${y}</option>`;
+ $('#main').innerHTML=`<div class="bar"><label class="grow">ឈ្មោះអ្នកធ្វើរបាយការណ៍<input id="sign" type="text" maxlength="60" autocomplete="off" value="${esc(S.sign||'')}"></label></div>
+ <div class="bar"><label>ស្តុកដើមសម្រាប់ឆ្នាំ<select id="yr">${ys}</select></label>${find()}</div>
+ <div class="info">បញ្ចូលចំនួនរាប់ជាក់ស្តែង គិតត្រឹម <b>ថ្ងៃទី ២៥ ខែ ១២ ឆ្នាំ ${kh(S.year-1)}</b>។ ទុកទទេ = App យកតុល្យការចុងឆ្នាំមុនដោយស្វ័យប្រវត្តិ។ បានកំណត់ដោយដៃ <b id="scnt"></b> មុខ។</div><div class="list" id="list"></div>`;
+ $('#yr').onchange=e=>go(e.target.value+period.slice(4));
+ $('#sign').onchange=e=>{const v=e.target.value.trim(),old=S.sign||'';if(/[=+@<>]/.test(v)){toast('ឈ្មោះមិនអាចមាន = + @ < >');e.target.value=old;return}if(v===old)return;const o={t:'n',f:'sign',val:v};apply(o);push(o,old)};setList()}
+const manual=k=>S.monthly[`${S.year}-01|${k}`]?.open??'';
+const scnt=()=>$('#scnt').textContent=kh(cardDrugs().filter(d=>manual(d.k)!=='').length);
+const setRow=d=>`<span class="no">${esc(d.no)}</span><span class="nm">${esc(d.name)}<small>${sub(d)}</small></span><span class="au ${S.open[d.k]<0?'neg':''}">ស្វ័យប្រវត្តិ ${S.open[d.k]}</span><input class="op" inputmode="decimal" autocomplete="off" enterkeyhint="next" aria-label="ស្តុកដើម ${esc(d.name)}" placeholder="${S.open[d.k]}" value="${manual(d.k)}">`;
+function setList(){$('#list').innerHTML=cardDrugs().filter(match).map(d=>`<div class="srow ${manual(d.k)!==''?'has':''}" data-k="${esc(d.k)}">${setRow(d)}</div>`).join('')||'<p class="empty">គ្មានថ្នាំត្រូវនឹងការស្វែងរក</p>';scnt()}
+function setOpen(i){const row=i.closest('.srow'),k=row.dataset.k,old=manual(k),v=i.value.trim().replace(/[០-៩]/g,c=>c.charCodeAt(0)-0x17E0);
+ if(v&&!/^\d+(\.\d+)?$/.test(v)){toast('សូមវាយតែលេខ');i.value=old;return}
+ i.value=v===''?'':+v;if(String(old)===String(i.value))return;
+ const o={t:'m',p:S.year+'-01',key:k,f:'open',val:i.value};apply(o);push(o,'');row.classList.toggle('has',v!=='');scnt()}
+
 /* ---------- ទម្រង់បោះពុម្ព ---------- */
 function pCard(d){
  const c=calc(),y=S.year,x=c[d.k];
@@ -268,7 +288,7 @@ function pCard(d){
  let a='',b='';for(let m=1;m<=5;m++)a+=mon(m);for(let m=6;m<=12;m++)b+=mon(m);
  return `<section class="p card pg"><div class="h"><div><img alt="" src="${PV}">${['ក្រសួងសុខាភិបាល','មន្ទីរសុខាភិបាលខេត្តព្រៃវែង','ការិ.ស្រុកប្រតិបត្តិពាមជរ','មណ្ឌលសុខភាពកំពង់ប្រាសាទ'].map(t=>`<div class="moul org">${t}</div>`).join('')}</div><h2 class="moul">ព្រះរាជាណាចក្រកម្ពុជា<br>ជាតិ សាសនា ព្រះមហាក្សត្រ</h2><div class="rt">លេខកូដ <b class="cd">${esc(d.code)}</b> &nbsp; សន្លឹកទី 01<br>Code No <b class="cd">${esc(d.code)}</b> &nbsp; Sheet No 1</div></div>
  <h2 class="moul">សលាកបត្រឃ្លាំង</h2><div class="c">STOCK/BIN CARD<br>ឈ្មោះជាទូទៅ (Generic Name): ${esc(d.name)}<br>កំរិត (Strength): ${esc(d.str)} &nbsp; ប្រភេទ (Form): ${esc(d.form)}</div>
- <table>${head}<tbody>${tr(1,`1/1/${String(y).slice(2)}`,'',`<small>យោងសារពើភ័ណ្ឌចុងឆ្នាំ${kh(y-1)}</small>`,'','','',S.open[d.k],'')}${a}</tbody></table></section><section class="p card b pg"><table>${head}<tbody>${b}</tbody></table></section>`}
+ <table>${head}<tbody>${tr(1,`1/1/${String(y).slice(2)}`,'',`<small>យោងសារពើភ័ណ្ឌចុងឆ្នាំ${kh(y-1)}</small>`,'','','',x[1].open,'')}${a}</tbody></table></section><section class="p card b pg"><table>${head}<tbody>${b}</tbody></table></section>`}
 const TH=(a,b)=>`<th>${a}${b?`<br>${b}`:''}</th>`, cells=d=>`<td>${esc(d.no)}</td><td>${esc(d.code)}</td><td class="t">${esc(d.name)}</td><td>${esc(d.form)}</td><td>${esc(d.str)}</td>`;
 const LAB=TH('ល.រ','N°')+TH('កូដ','code')+TH('ឱសថបរិក្ខារពេទ្យ','Description')+TH('ប្រភេទ','Form')+TH('កម្រិត','Strength');
 const org=['មន្ទីរសុខាភិបាលខេត្តព្រៃវែង','ស្រុកប្រតិបត្តិពាមជរ','មណ្ឌលសុខភាពកំពង់ប្រាសាទ'].join('<br>');
@@ -293,10 +313,12 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(
 let prevTab='day';
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const i=e.target;
  if(i.matches?.('.add')){e.preventDefault();const k=addTo(i);if(k)[...document.querySelectorAll('.row')].find(r=>r.dataset.k===k).querySelector('.add').focus()}
+ else if(i.matches?.('.op')){e.preventDefault();const n=i.closest('.srow').nextElementSibling?.querySelector('.op');i.blur();n?.focus();n?.select()}
+ else if(i.id==='sign')i.blur();
  else if(i.matches?.('.mrow input')){e.preventDefault();const f=i.dataset.f,n=i.closest('.mrow').nextElementSibling;i.blur();n?.querySelector(`[data-f=${f}]`)?.focus()}});
-document.addEventListener('change',e=>{const i=e.target;if(i.matches('.add'))addTo(i);else if(i.matches('.mrow input'))setMonth(i);else if(i.id==='per')go(i.value);
+document.addEventListener('change',e=>{const i=e.target;if(i.matches('.add'))addTo(i);else if(i.matches('.op'))setOpen(i);else if(i.matches('.mrow input'))setMonth(i);else if(i.id==='per')go(i.value);
  else if(i.dataset.b){const o={t:'b',p:period,f:i.dataset.b,val:i.value.trim()};if(o.f==='inv'&&/[=+@]/.test(o.val)){toast('លេខវិក័យប័ត្រមិនអាចមាន = + @');render();return}apply(o);push(o,'')}});
-document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;tab==='day'?dayList():monthList()}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;tab==='day'?dayList():tab==='set'?setList():monthList()}});
 try{for(const[id,o]of JSON.parse(localStorage.getItem('osoth-q')||'[]'))Q.set(id,o)}catch(e){}
 $('#bye').onclick=()=>{if(Q.size||flying){toast('កំពុងរក្សាទុក សូមរង់ចាំបន្តិច');flush();return}CODE='';store('osoth-code','');connect()};
 if(!CODE||(!GAS&&!API))connect();else go(period).then(()=>{if(Q.size&&!locked)flush()});
