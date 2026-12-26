@@ -86,6 +86,7 @@ table{border-collapse:collapse;font-variant-numeric:tabular-nums}
 .rh h2{font-size:16px;margin:0;padding-top:8px}.rh h3{font:700 14px/1.4 "Times New Roman",serif;text-align:center;margin:4px 0 20px}
 .rh .g{position:relative}.rh .g>div>*{display:block;height:19px;white-space:nowrap}.rh .moul{line-height:19px}.rh b,.rh span{font-family:"Times New Roman",serif}.rh .i{padding-inline-start:8px}.rh .c{position:absolute;inset:0}.rh .dt{margin-top:38px}.rh .en{font-family:Arial,sans-serif}
 .lr td{line-height:1.2;padding-block:.5px}.lr thead th{line-height:1.25}
+.mh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:8px;min-width:660px}.mh .lg{justify-self:start;text-align:center;font-size:12px;line-height:1.75;white-space:nowrap}.mh img{width:70px;height:70px;object-fit:contain;display:block;margin:0 auto 2px}.mh h2{font-size:20px;margin:0;line-height:1.7}.mh .my{font-size:17px;font-weight:700;line-height:1.5}.mh .rg{font-size:12px;line-height:1.6}
 .half{background:#fff3bf}
 #print{display:none}
 @media(max-width:820px){
@@ -253,7 +254,7 @@ function setMonth(inp){const k=inp.closest('.mrow').dataset.k,f=inp.dataset.f,d=
  const o={t:'m',p:period,key:k,f,val:v};apply(o);push(o,'');const row=inp.closest('.mrow'),next=document.activeElement;
  const nf=next&&row.contains(next)?next.dataset.f:null;row.innerHTML=monthRow(d);if(nf)row.querySelector(`[data-f=${nf}]`)?.focus();negs()}
 
-function vSum(){$('#main').innerHTML=`<div class="bar">${pick()}<button class="btn pri" id="go">បោះពុម្ពសំរង់ខែ</button></div><div class="wrap">${pSum(period)}</div>`;$('#go').onclick=()=>out(pSum(period),'landscape')}
+function vSum(){$('#main').innerHTML=`<div class="bar">${pick()}<button class="btn pri" id="go">បោះពុម្ពសំរង់ខែ</button></div><div class="wrap">${pSum(period)}</div>`;$('#go').onclick=()=>out(pSum(period),'A4 landscape')}
 function vRep(){$('#main').innerHTML=`<div class="bar">${pick()}<button class="btn pri" id="go">បោះពុម្ពរបាយការណ៍</button></div><div class="wrap">${pRep(period)}</div>`;$('#go').onclick=()=>out(pRep(period),'A4 landscape')}
 function vCard(){
  const ds=cardDrugs(),i=Math.max(0,ds.findIndex(d=>d.k===drug));drug=ds[i].k;let ys='';for(let y=2026;y<=Math.max(+today.slice(0,4)+1,S.year);y++)ys+=`<option ${y==S.year?'selected':''}>${y}</option>`;
@@ -297,7 +298,7 @@ function pDay(dt){
  return `<section class="p sum pg"><div>${org}</div><h2 class="moul">សំរង់ការប្រើប្រាស់ឱសថបរិក្ខារពេទ្យ ប្រចាំថ្ងៃ</h2><div class="c">${long(dt)}</div><table><thead><tr>${LAB}${Array.from({length:13},(_,i)=>`<th style="width:4.2%">${i+1}</th>`).join('')}<th>ចំនួនសរុប</th></tr></thead><tbody>${dayDrugs().map(d=>{const v=S.daily[dt+'|'+d.k],a=v?v.split(','):[];return `<tr>${cells(d)}${Array.from({length:13},(_,i)=>`<td>${a.filter((_,j)=>j%13===i).join('<br>')}</td>`).join('')}<td><b>${v?fix(sum(v)):''}</b></td></tr>`}).join('')}</tbody></table></section>`}
 function pSum(p){
  const[a,b]=daysOf(p),row=d=>{let s=[0,0];const f=(l,i)=>l.map(t=>{const v=sum(S.daily[t+'|'+d.k]);s[i]+=v;return `<td>${v?fix(v):''}</td>`}).join('')+`<td class="half"><b>${s[i]?fix(s[i]):''}</b></td>`;const h=f(a,0)+f(b,1);return `<tr>${cells(d)}${h}<td><b>${s[0]+s[1]?fix(s[0]+s[1]):''}</b></td></tr>`};
- return `<section class="p sum mon pg"><div>${org}</div><h2 class="moul">សំរង់ឱសថប្រចាំខែ ${p.slice(5)}/${p.slice(0,4)}</h2><div class="c">${long(a[0])} ដល់${long(b[15])}</div><table><thead><tr>${LAB}${a.map(d=>`<th class="d">${+d.slice(8)}</th>`).join('')}<th class="half">កន្លះខែ<br>Total</th>${b.map(d=>`<th class="d">${+d.slice(8)}</th>`).join('')}<th class="half">កន្លះខែ<br>Total</th><th>សរុប<br>១ខែ</th></tr></thead><tbody>${dayDrugs().map(row).join('')}</tbody></table></section>`}
+ return `<section class="p sum mon pg"><div class="mh"><div class="lg"><img alt="" src="${PV}"><div class="moul">មន្ទីរសុខាភិបាលខេត្តព្រៃវែង</div><div class="moul">ស្រុកប្រតិបត្តិ ពាមជរ</div><div class="moul">មណ្ឌលសុខភាព កំពង់ប្រាសាទ</div></div><div class="c"><h2 class="moul">សំរង់ឱសថប្រចាំខែ</h2><div class="my">${p.slice(5)}/${p.slice(0,4)}</div><div class="rg">${long(a[0])} ដល់${long(b[15])}</div></div></div><table><thead><tr>${LAB}${a.map(d=>`<th class="d">${+d.slice(8)}</th>`).join('')}<th class="half">កន្លះខែ<br>Total</th>${b.map(d=>`<th class="d">${+d.slice(8)}</th>`).join('')}<th class="half">កន្លះខែ<br>Total</th><th>សរុប<br>១ខែ</th></tr></thead><tbody>${dayDrugs().map(row).join('')}</tbody></table></section>`}
 function pRep(p){
  const c=calc(),m=+p.slice(5),pm=m>1?m-1:12,py=m>1?S.year:S.year-1,z=v=>v||'';
  return `<section class="p sum lr pg"><div class="rh"><img alt="" src="${PV}"><h2 class="moul">របាយការណ៏ចំណូលចំណាយឱសថ-សំភារៈបរិក្ខារពេទ្យ</h2><h3>Drugs and Consumables Consumption Report</h3>
