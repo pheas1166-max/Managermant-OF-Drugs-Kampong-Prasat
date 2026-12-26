@@ -1,0 +1,16 @@
+{
+ "name": "ឱសថ កំពង់ប្រាសាទ",
+ "short_name": "ឱសថ",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#eef2f6",
+ "theme_color": "#1f4e79",
+ "icons": [
+  {
+   "src": "logo.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
