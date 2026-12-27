@@ -50,7 +50,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .chips button:hover{border-color:var(--red);color:var(--red)}
 .add{background:var(--yel);text-align:center}
 .tot{text-align:end;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
-.mrow{display:grid;grid-template-columns:44px minmax(0,1.7fr) repeat(6,minmax(0,1fr)) 150px;gap:8px;align-items:center;padding:6px 12px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.mrow{display:grid;grid-template-columns:44px minmax(0,1.7fr) repeat(7,minmax(0,1fr)) 150px;gap:8px;align-items:center;padding:6px 12px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 .mrow input{text-align:center;padding:4px;background:var(--yel)}
 .mrow input:disabled{background:#e8edf2;color:var(--ink);opacity:1}
 .mrow>span{text-align:center}
@@ -187,9 +187,10 @@ function calc(){
  for(const id in S.daily){const[d,k]=split(id),p=periodOf(d),n=+d.slice(8),h=half[p+'|'+k]||=[0,0];h[n>=26||n<=9?0:1]+=sum(S.daily[id])}
  for(const d of S.drugs){let b=S.open[d.k];c[d.k]=[null];
   for(let m=1;m<=12;m++){const id=`${S.year}-${pad(m)}|${d.k}`,r=S.monthly[id]||{},h=half[id],day=!!(h&&h[0]+h[1]);
-   const open=r.open??b,inn=r.in||0,out=day?fix(h[0]+h[1]):r.out||0,o1=day?fix(h[0]):Math.min(r.out1||0,out);
-   b=fix(open+inn-out);if(inn||out)act[m]=true;c[d.k][m]={open,in:inn,out,o1,o2:fix(out-o1),bal:b,exp:r.exp||'',day}}}
+   const open=r.open??b,inn=r.in||0,out=day?fix(h[0]+h[1]):r.out||0,o1=day?fix(h[0]):Math.min(r.out1||0,out),adj=r.adj||0;
+   b=fix(open+inn-out+adj);if(inn||out||adj)act[m]=true;c[d.k][m]={open,in:inn,out,o1,o2:fix(out-o1),adj,bal:b,exp:r.exp||'',day}}}
  c.act=act;return S.c=c}
+const sg=v=>v?(v>0?'+':'')+v:'';
 const split=id=>[id.slice(0,10),id.slice(11)];
 const inRep=d=>d.use==='របាយការណ៍', repDrugs=()=>S.drugs.filter(inRep), cardDrugs=()=>S.drugs.filter(d=>d.use!=='តែសំរង់'), dayDrugs=()=>S.drugs.filter(d=>d.use!=='តែសលាកបត្រ');
 const match=d=>!q||(d.code+' '+d.name+' '+d.str+' '+d.no).toLowerCase().includes(q.toLowerCase().trim());
@@ -209,7 +210,7 @@ function apply(o){
  if(o.t==='n'){S.sign=o.val;return}
  if(o.t==='d'){if(periodOf(o.date).slice(0,4)!=S.year)return;const k=o.date+'|'+o.key;o.val?S.daily[k]=o.val:delete S.daily[k];return}
  if(o.p.slice(0,4)!=S.year)return;
- if(o.t==='m'){const r=S.monthly[o.p+'|'+o.key]||={open:null,in:null,out:null,out1:null,exp:''};r[o.f]=o.f==='exp'?o.val:o.val===''?null:+o.val}
+ if(o.t==='m'){const r=S.monthly[o.p+'|'+o.key]||={open:null,in:null,out:null,out1:null,exp:'',adj:null};r[o.f]=o.f==='exp'?o.val:o.val===''?null:+o.val}
  else(S.bills[o.p]||={recv:'',inv:'',d1:'',d2:''})[o.f]=o.val}
 
 /* ---------- អេក្រង់ ---------- */
@@ -242,15 +243,16 @@ function step(n){const t=new Date(date+'T00:00:00Z');t.setUTCDate(t.getUTCDate()
 function vMonth(){
  const b=S.bills[period]||{};
  $('#main').innerHTML=`<div class="bar">${pick()}${[['recv','ថ្ងៃទទួល','date'],['inv','លេខវិក័យប័ត្រ','text'],['d1','ថ្ងៃចេញទី១','date'],['d2','ថ្ងៃចេញទី២ / សារពើភ័ណ្ឌ','date']].map(([f,t,y])=>`<label>${t}<input type="${y}" maxlength="40" data-b="${f}" value="${esc(b[f]||(f==='d1'?period+'-09':f==='d2'?period+'-25':''))}"></label>`).join('')}${find()}</div>
- <div class="info">វគ្គទី១ = ថ្ងៃទី ២៦ ដល់ ៩ (រួមទាំងថ្ងៃទី ៣១) • វគ្គទី២ = ថ្ងៃទី ១០ ដល់ ២៥។ បើមានទិន្នន័យប្រចាំថ្ងៃ ចំនួនចេញបូកដោយស្វ័យប្រវត្តិ ហើយប្រអប់ចេញចាក់សោ។ <span id="negs" class="neg"></span></div><div class="list" id="list"></div>`;monthList()}
+ <div class="info">វគ្គទី១ = ថ្ងៃទី ២៦ ដល់ ៩ (រួមទាំងថ្ងៃទី ៣១) • វគ្គទី២ = ថ្ងៃទី ១០ ដល់ ២៥។ បើមានទិន្នន័យប្រចាំថ្ងៃ ចំនួនចេញបូកដោយស្វ័យប្រវត្តិ ហើយប្រអប់ចេញចាក់សោ។ <b>កែតម្រូវ</b>៖ បើចំនួនសល់ខុសពី OD វាយ <b>+20</b> ឬ <b>-20</b> ឬវាយចំនួនសល់របស់ OD បែបនេះ <b>=480</b>។ <span id="negs" class="neg"></span></div><div class="list" id="list"></div>`;monthList()}
 function monthList(){
- $('#list').innerHTML=`<div class="mrow mhead"><span>ល.រ</span><span class="nm">ឱសថ</span><span>ដើមខែ</span><span>ចូល</span><span>ចេញសរុប</span><span>វគ្គទី១<br>២៦–៩</span><span>វគ្គទី២<br>១០–២៥</span><span>តុល្យការ</span><span></span><span>ផុតកំណត់</span></div>`.replace('<span></span>','')+cardDrugs().filter(match).map(d=>`<div class="mrow" data-k="${esc(d.k)}">${monthRow(d)}</div>`).join('');negs()}
+ $('#list').innerHTML=`<div class="mrow mhead"><span>ល.រ</span><span class="nm">ឱសថ</span><span>ដើមខែ</span><span>ចូល</span><span>ចេញសរុប</span><span>វគ្គទី១<br>២៦–៩</span><span>វគ្គទី២<br>១០–២៥</span><span>កែតម្រូវ<br>+ / −</span><span>តុល្យការ</span><span></span><span>ផុតកំណត់</span></div>`.replace('<span></span>','')+cardDrugs().filter(match).map(d=>`<div class="mrow" data-k="${esc(d.k)}">${monthRow(d)}</div>`).join('');negs()}
 function negs(){const c=calc(),m=+period.slice(5),n=cardDrugs().filter(d=>c[d.k][m].bal<0).length;$('#negs').textContent=n?`តុល្យការអវិជ្ជមាន ${kh(n)} មុខ (ពណ៌ក្រហម) សូមពិនិត្យចំនួនចូល/ចេញ។`:''}
-function monthRow(d){const x=calc()[d.k][+period.slice(5)],t=esc(d.name),inp=(f,v,l,dis)=>`<label><span class="l">${l}</span><input data-f="${f}" inputmode="decimal" autocomplete="off" aria-label="${l} ${t}" value="${v||''}" ${dis?'disabled':''}></label>`;
- return `<span class="no">${esc(d.no)}</span><span class="nm">${t}<small>${sub(d)}</small></span><span class="${x.open<0?'neg':''}"><span class="l">ដើមខែ</span>${x.open}</span>${inp('in',x.in,'ចូល')}${inp('out',x.out,'ចេញសរុប',x.day)}${inp('out1',x.o1,'វគ្គទី១',x.day)}<span><span class="l">វគ្គទី២</span>${x.o2}</span><span class="${x.bal<0?'neg':''}"><span class="l">តុល្យការ</span>${x.bal}</span><label class="exp"><span class="l">ផុតកំណត់</span><input type="month" data-f="exp" aria-label="ផុតកំណត់ ${t}" value="${x.exp}"></label>`}
+function monthRow(d){const x=calc()[d.k][+period.slice(5)],t=esc(d.name),inp=(f,v,l,dis)=>`<label><span class="l">${l}</span><input data-f="${f}" inputmode="${f==='adj'?'text':'decimal'}" autocomplete="off" aria-label="${l} ${t}" value="${v||''}" ${dis?'disabled':''}></label>`;
+ return `<span class="no">${esc(d.no)}</span><span class="nm">${t}<small>${sub(d)}</small></span><span class="${x.open<0?'neg':''}"><span class="l">ដើមខែ</span>${x.open}</span>${inp('in',x.in,'ចូល')}${inp('out',x.out,'ចេញសរុប',x.day)}${inp('out1',x.o1,'វគ្គទី១',x.day)}<span><span class="l">វគ្គទី២</span>${x.o2}</span>${inp('adj',sg(x.adj),'កែតម្រូវ')}<span class="${x.bal<0?'neg':''}"><span class="l">តុល្យការ</span>${x.bal}</span><label class="exp"><span class="l">ផុតកំណត់</span><input type="month" data-f="exp" aria-label="ផុតកំណត់ ${t}" value="${x.exp}"></label>`}
 function setMonth(inp){const k=inp.closest('.mrow').dataset.k,f=inp.dataset.f,d=S.drugs.find(x=>x.k===k),x=calc()[k][+period.slice(5)];let v=inp.value.trim().replace(/[០-៩]/g,c=>c.charCodeAt(0)-0x17E0);
  const back=t=>{toast(t);inp.closest('.mrow').innerHTML=monthRow(d)};
- if(f!=='exp'){if(v&&!/^\d+(\.\d+)?$/.test(v))return back('សូមវាយតែលេខ');if(f==='out1'&&+v>x.out)return back('វគ្គទី១ មិនអាចលើសចំនួនចេញសរុប')}
+ if(f==='adj'){v=v.replace(/[−–]/g,'-').replace(/\s/g,'');if(v&&!/^([+-]|=-?)?\d+(\.\d+)?$/.test(v))return back('សូមវាយ +20 ឬ -20 ឬ =480');if(v)v=String(v[0]==='='?fix(+v.slice(1)-(x.bal-x.adj)):+v);if(v==='0')v=''}
+ else if(f!=='exp'){if(v&&!/^\d+(\.\d+)?$/.test(v))return back('សូមវាយតែលេខ');if(f==='out1'&&+v>x.out)return back('វគ្គទី១ មិនអាចលើសចំនួនចេញសរុប')}
  const o={t:'m',p:period,key:k,f,val:v};apply(o);push(o,'');const row=inp.closest('.mrow'),next=document.activeElement;
  const nf=next&&row.contains(next)?next.dataset.f:null;row.innerHTML=monthRow(d);if(nf)row.querySelector(`[data-f=${nf}]`)?.focus();negs()}
 
@@ -288,7 +290,7 @@ function pCard(d){
  const head=`<thead><tr>${['ថ្ងៃខែ','លេខវិក័យប័ត្រ','អង្គភាពផ្គត់ផ្គង់/ទទួល','ចំនួនចូល','ចំនួនចេញ','ចំនួនកែតំរូវ','តុល្យការ','ថ្ងៃផុតកំណត់','ផ្សេងៗ'].map(t=>`<th>${t}</th>`).join('')}</tr><tr>${['Date','No of invoice','Received from/Issued to','Incoming','Outgoing','Adjustment','Balance','Expiry Date','Observation'].map(t=>`<th>${t}</th>`).join('')}</tr></thead>`;
  const tr=(r,...v)=>`<tr class="${r?'r':''}">${[...v,''].map((t,i)=>`<td class="${i===2?'t':''}">${t??''}</td>`).join('')}</tr>`;
  const mon=m=>{const a=c.act[m],r=x[m],p=`${y}-${pad(m)}`,b=S.bills[p]||{},d1=dmy(b.d1||p+'-09'),d2=dmy(b.d2||p+'-25'),n=v=>a?v:'',e=a?my(r.exp):'',b1=fix(r.open+r.in);
-  return tr(1,dmy(b.recv),esc(b.inv),'ទទួលពី OD',n(r.in),'','',n(b1),e)+tr(0,d1,'','បញ្ចេញប្រើនៅ HC','',n(r.o1),'',n(fix(b1-r.o1)),'')+tr(0,d2,'','បញ្ចេញប្រើនៅ HC','',n(r.o2),'',n(r.bal),'')+tr(1,d2,'','សារពើភ័ណ្ឌ','','','',n(r.bal),e)};
+  return tr(1,dmy(b.recv),esc(b.inv),'ទទួលពី OD',n(r.in),'','',n(b1),e)+tr(0,d1,'','បញ្ចេញប្រើនៅ HC','',n(r.o1),'',n(fix(b1-r.o1)),'')+tr(0,d2,'','បញ្ចេញប្រើនៅ HC','',n(r.o2),'',n(fix(r.bal-r.adj)),'')+tr(1,d2,'','សារពើភ័ណ្ឌ','','',sg(r.adj),n(r.bal),e)};
  let a='',b='';for(let m=1;m<=5;m++)a+=mon(m);for(let m=6;m<=12;m++)b+=mon(m);
  return `<section class="p card pg"><div class="h"><div><img alt="" src="${PV}">${['ក្រសួងសុខាភិបាល','មន្ទីរសុខាភិបាលខេត្តព្រៃវែង','ការិ.ស្រុកប្រតិបត្តិពាមជរ','មណ្ឌលសុខភាពកំពង់ប្រាសាទ'].map(t=>`<div class="moul org">${t}</div>`).join('')}</div><h2 class="moul">ព្រះរាជាណាចក្រកម្ពុជា<br>ជាតិ សាសនា ព្រះមហាក្សត្រ</h2><div class="rt">លេខកូដ <b class="cd">${esc(d.code)}</b> &nbsp; សន្លឹកទី 01<br>Code No <b class="cd">${esc(d.code)}</b> &nbsp; Sheet No 1</div></div>
  <h2 class="moul">សលាកបត្រឃ្លាំង</h2><div class="c">STOCK/BIN CARD<br>ឈ្មោះជាទូទៅ (Generic Name): ${esc(d.name)}<br>កំរិត (Strength): ${esc(d.str)} &nbsp; ប្រភេទ (Form): ${esc(d.form)}</div>
@@ -307,7 +309,7 @@ function pRep(p){
  return `<section class="p sum lr pg"><div class="rh"><img alt="" src="${PV}"><h2 class="moul">របាយការណ៏ចំណូលចំណាយឱសថ-សំភារៈបរិក្ខារពេទ្យ</h2><h3>Drugs and Consumables Consumption Report</h3>
  <div class="g"><div><div class="moul">មន្ទីរសុខាភិបាលខេត្តព្រៃវែង</div><b>Provincial Health Department Prey Veng</b><div class="moul">ស្រុកប្រតិបត្តពាមជរ</div><b>Operational District Peam Chor</b><div class="moul">មណ្ឌលសុខភាព កំពង់ប្រាសាទ</div><b class="i">Health Center</b><span class="i">MPA Allcation</span></div>
  <div class="c"><div class="moul">ចំនួនករណីថ្មីដែលបានពិនិត្យជំងឺក្រៅសរុប ........ នាក់</div><b>Number of new cases per 1 month(s) (OPD)</b><div class="moul dt">ចាប់ពីថ្ងៃទី ២៥ ខែ ${KM[pm-1]} ឆ្នាំ ${kh(py)} ដល់ថ្ងៃទី ២៦ ខែ ${KM[m-1]} ឆ្នាំ ${kh(S.year)}</div><span class="en">From: 25 / ${pad(pm)} / ${py} To 26 / ${pad(m)} / ${S.year}</span></div></div></div>
- <table><thead><tr>${LAB}${TH('ចំនួនសល់','Init.Stock')+TH('ចំនួនចូល','Incoming')+TH('សរុប','Total')+TH('ចំនួនចេញ','Outgoing')+TH('តុល្យភាព','OD Balance')+TH('ថ្ងៃដាច់ស្តុក','Stock Out Day')+TH('ចំនួនស្នើរ','Request Qty')+TH('ផ្សេងៗ','Observation')}</tr></thead><tbody>${repDrugs().map(d=>{const x=c[d.k][m];return `<tr>${cells(d)}<td>${x.open}</td><td>${z(x.in)}</td><td>${fix(x.open+x.in)}</td><td>${z(x.out)}</td><td class="${x.bal<0?'neg':''}">${x.bal}</td><td></td><td></td><td></td></tr>`}).join('')}</tbody></table>
+ <table><thead><tr>${LAB}${TH('ចំនួនសល់','Init.Stock')+TH('ចំនួនចូល','Incoming')+TH('សរុប','Total')+TH('ចំនួនចេញ','Outgoing')+TH('តុល្យភាព','OD Balance')+TH('ថ្ងៃដាច់ស្តុក','Stock Out Day')+TH('ចំនួនស្នើរ','Request Qty')+TH('ផ្សេងៗ','Observation')}</tr></thead><tbody>${repDrugs().map(d=>{const x=c[d.k][m];return `<tr>${cells(d)}<td>${x.open}</td><td>${z(x.in)}</td><td>${fix(x.open+x.in)}</td><td>${z(x.out)}</td><td class="${x.bal<0?'neg':''}">${x.bal}</td><td></td><td></td><td>${x.adj?'កែ '+sg(x.adj):''}</td></tr>`}).join('')}</tbody></table>
  <div style="display:flex;justify-content:space-between;margin-top:14px;break-inside:avoid;text-align:center"><div>ថ្ងៃទី ........ ខែ ............ ឆ្នាំ ........<br>ប្រធាន</div><div>ថ្ងៃទី ........ ខែ ............ ឆ្នាំ ........<br>មន្រ្តីទទួលខុសត្រូវឱសថស្ថាន<br><br><br>${esc(S.sign||'')}</div></div></section>`}
 async function out(html,o){$('#pagecss').textContent=`@media print{@page{size:${o};margin:9mm}}`;$('#print').innerHTML=html;try{await document.fonts.ready}catch(e){}await new Promise(r=>setTimeout(r,150));window.print()}
 
