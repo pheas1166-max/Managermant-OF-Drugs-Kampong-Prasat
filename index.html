@@ -388,15 +388,41 @@ function pReag(p){
  <table><thead><tr>${[['ល.រ','No'],['ឈ្មោះសំភារៈ បរិក្ខារ','Name of Reagents & consumables'],['','Code'],['ឯកតា','Unit'],['','Pack Size'],['ចំនួនសល់','Beginning stocks'],['ចំនួនចូល','Incoming'],['ចំនួនចេញ',`Out-going stocks<br>26-${MON[+a.slice(5)-1]}`],['ចំនួនកែតំរូវ','Adjustment'],['តុល្យការ','Balance'],['ចំនួនខែ','A.L.S. crude'],['ចំនួនស្នើសុំ','Quarterly Request'],['ថ្ងៃខែផុតកំណត់ រយៈពេលខ្លី','First expiry date'],['បរិមាណផុតកំណត់ រយៈពេលខ្លី','Quantity of first expiry'],['ផ្សេងៗ','Reference']].map(([k,e])=>`<th>${k}${k&&e?'<br>':''}${e}</th>`).join('')}</tr></thead><tbody>${d.items.map(row).join('')}${row()}</tbody></table>
  <div class="foot"><div>បានឃើញ និងឯកភាពដោយ</div><div>ធ្វើនៅកំពង់ប្រាសាទ ${long(dt)}<br>អ្នកធ្វើរបាយការណ៍<br><br><br><b>${esc(d.sign??S.sign??'')}</b></div></div></section>`}
 
+/* ---------- ថ្ងៃខ្មែរ (ចន្ទគតិ) គណនាពីថ្ងៃសកល ---------- */
+const LW=['អាទិត្យ','ចន្ទ','អង្គារ','ពុធ','ព្រហស្បតិ៍','សុក្រ','សៅរ៍'];
+const LM=['មិគសិរ','បុស្ស','មាឃ','ផល្គុន','ចេត្រ','ពិសាខ','ជេស្ឋ','អាសាឍ','ស្រាពណ៍','ភទ្របទ','អស្សុជ','កត្ដិក','បឋមាសាឍ','ទុតិយាសាឍ'];
+const LA=['ជូត','ឆ្លូវ','ខាល','ថោះ','រោង','ម្សាញ់','មមី','មមែ','វក','រកា','ច','កុរ'];
+const LS=['សំរឹទ្ធិស័ក','ឯកស័ក','ទោស័ក','ត្រីស័ក','ចត្វាស័ក','បញ្ចស័ក','ឆស័ក','សប្តស័ក','អដ្ឋស័ក','នព្វស័ក'];
+const LD=Array.from({length:30},(_,i)=>pad(i%15+1)+(i<15?'កើត':'រោច'));
+const lk=b=>{const t=b*292207+499,h=Math.floor(t/800)+4,e=11*h+25;return{sol:800-t%800<=207,av:e%692,bo:(Math.floor(e/692)+h+29)%30}};
+const lraw=b=>{const x=lk(b),n=lk(b+1);let mo=x.bo>=25||x.bo<=5;if(x.bo===25&&n.bo===5)mo=false;if(x.bo===24&&n.bo===6)mo=true;
+ return(mo?1:0)+((x.sol?x.av<=126:x.av<=137&&n.av!==0)?2:0)};
+/* 1 = ឆ្នាំមានអធិកមាស (អាសាឍ ២), 2 = ឆ្នាំមានអធិកវារៈ (ជេស្ឋ ៣០ ថ្ងៃ) */
+const lleap=b=>{const r=lraw(b);return r===3?1:r||(lraw(b-1)===3?2:0)};
+/* ចាប់ពី ១កើត ខែបុស្ស = 01/01/1900 */
+function lunar(iso){
+ let n=Math.round((Date.parse(iso+'T00:00:00Z')-Date.UTC(1900,0,1))/864e5),y=1900,m=1;
+ for(;;){const L=lleap(y+544),len=m===6?(L===2?30:29):m>11?30:m%2?30:29;if(n<len)break;n-=len;
+  m=m===6&&L===1?12:m===12?13:m===13?8:m===11?0:m+1;if(m===1)y++}
+ const g=+iso.slice(0,4),md=iso.slice(5),be=g+(m>5&&m!==0&&md>'04'||m===5&&n>=15||md>'07'?544:543);
+ return[new Date(iso+'T00:00:00Z').getUTCDay(),n,m,(g-(md<'04-14'?1:0)-4)%12,(g-(md<'04-16'?1:0)-638)%10,be]}
+const luOf=(d,dt)=>d.lu||lunar(dt);
+const luText=v=>`ថ្ងៃ${LW[v[0]]} ${kh(LD[v[1]])} ខែ${LM[v[2]]} ឆ្នាំ${LA[v[3]]} ${LS[v[4]]} ព.ស. ${kh(v[5])}`;
+function luBox(d,dt){const v=luOf(d,dt),be=lunar(dt)[5],o=[['ថ្ងៃ',LW],['កើត / រោច',LD.map(kh)],['ខែខ្មែរ',LM],['ឆ្នាំ',LA],['ស័ក',LS],['ព.ស.',null]];
+ return o.map(([t,a],i)=>`<label>${t}<select data-lu="${i}">${(a?a.map((x,j)=>[j,x]):[be-1,be,be+1].map(x=>[x,kh(x)])).map(([k,x])=>`<option value="${k}" ${k===v[i]?'selected':''}>${x}</option>`).join('')}</select></label>`).join('')+`<button class="btn" id="luauto" ${d.lu?'':'disabled'}>គណនាស្វ័យប្រវត្តិវិញ</button>`}
 function vReq(){
  if(!S.forms)return oldServer();
  const d=getF('req',period)||{};
  $('#main').innerHTML=`<div class="bar"><label>សំណើប្រចាំខែ<input type="month" id="per" min="2026-01" value="${period}"></label><button class="btn pri" id="go">បោះពុម្ពសំណើ</button></div>
- <div class="info">ខែប្រើប្រាស់ (ខែបន្ទាប់) បំពេញស្វ័យប្រវត្តិ។ ថ្ងៃខ្មែរ (ចន្ទគតិ) ត្រូវវាយដោយដៃ ទុកទទេ = ចេញជាចន្លោះចុចៗ។</div>
- <div class="fbox">${fld('data-q="no"',d.no??`${period.slice(5)}/${period.slice(2,4)}`,'លេខលិខិត','text')}${fld('data-q="date"',d.date||period+'-26','ថ្ងៃធ្វើលិខិត','date')}<label class="wide">ថ្ងៃខ្មែរ (ចន្ទគតិ)<input data-q="lunar" type="text" maxlength="100" autocomplete="off" placeholder="ថ្ងៃព្រហស្បតិ៍ ០២រោច ខែកត្ដិក ឆ្នាំមមី អដ្ឋស័ក ព.ស. ២៥៧០" value="${esc(d.lunar||'')}"></label></div>
+ <div class="info">ខែប្រើប្រាស់ (ខែបន្ទាប់) បំពេញស្វ័យប្រវត្តិ។ ថ្ងៃខ្មែរគណនាស្វ័យប្រវត្តិតាម «ថ្ងៃធ្វើលិខិត» ហើយអាចជ្រើសកែបាន។</div>
+ <div class="fbox">${fld('data-q="no"',d.no??`${period.slice(5)}/${period.slice(2,4)}`,'លេខលិខិត','text')}${fld('data-q="date"',d.date||period+'-26','ថ្ងៃធ្វើលិខិត','date')}</div>
+ <div class="fbox" id="lu"></div>
  <div class="wrap" id="prev-f">${pReq(period)}</div>`;
- $('#go').onclick=()=>out(pReq(period),'A4 portrait')}
-function setReq(i){const d=getF('req',period)||{};d[i.dataset.q]=i.value.trim();saveF('req',d);$('#prev-f').innerHTML=pReq(period)}
+ $('#go').onclick=()=>out(pReq(period),'A4 portrait');luShow()}
+function luShow(){const d=getF('req',period)||{};$('#lu').innerHTML=luBox(d,d.date||period+'-26');$('#luauto').onclick=()=>{const c=getF('req',period)||{};delete c.lu;saveReq(c)}}
+function saveReq(d){saveF('req',d);luShow();$('#prev-f').innerHTML=pReq(period)}
+function setLu(i){const d=getF('req',period)||{},n=i.dataset.lu,v=[...luOf(d,d.date||period+'-26')];v[n]=+i.value;d.lu=v;saveReq(d);$(`[data-lu="${n}"]`).focus()}
+function setReq(i){const d=getF('req',period)||{};d[i.dataset.q]=i.value.trim();if(i.dataset.q==='date')delete d.lu;saveReq(d)}
 
 function pReq(p){
  const d=getF('req',p)||{},u=nextM(p),dt=d.date||p+'-26',mo=s=>`ខែ ${KM[+s.slice(5)-1]} ឆ្នាំ ${kh(s.slice(0,4))}`,dots='.'.repeat(18);
@@ -407,7 +433,7 @@ function pReq(p){
  <p>សេចក្តីដូចបានគោរពជូនខាងលើ សូមលោកប្រធានការិយាល័យស្រុកប្រតិបត្តិពាមជរ មេត្តាជួយសម្រួលដោយក្តីអនុគ្រោះ។</p>
  <p>សូមភ្ជាប់មកជាមួយនូវរបាយការណ៍ចំណូលចំណាយប្រើប្រាស់ឱសថប្រចាំ${mo(p)}។</p>
  <p>អាស្រ័យហេតុនេះ សូមប្រធានការិយាល័យស្រុកប្រតិបត្តិពាមជរ ទទួលនូវការគោរពដ៏ខ្ពង់ខ្ពស់អំពីខ្ញុំបាទ។</p>
- <div class="dt">${d.lunar?esc(d.lunar):`ថ្ងៃ${dots} ខែ${dots} ឆ្នាំ${dots} ព.ស. ${dots}`}<br>${long(dt)}<br><span class="moul">ប្រធានមណ្ឌលសុខភាពកំពង់ប្រាសាទ</span></div>
+ <div class="dt">${luText(luOf(d,dt))}<br>ថ្ងៃទី ${kh(dt.slice(8))} ${mo(dt.slice(0,7))}<br><span class="moul">ប្រធានមណ្ឌលសុខភាពកំពង់ប្រាសាទ</span></div>
  <div class="s1">បានពិនិត្យ និងគោរពជូនប្រធានការិ.ស្រុកប្រតិបត្តិសម្រេច<br>ពាមជរ.ថ្ងៃ${dots}ខែ${dots}ឆ្នាំ ${kh(dt.slice(0,4))}<br><span class="moul">ប្រធានឃ្លាំងឱសថការិយាល័យស្រុកប្រតិបត្តិ</span></div>
  <div class="s2"><u class="moul">បញ្ជាក់</u><br><span class="moul">បានឃើញ និង ឯកភាព</span><br>ថ្ងៃទី${dots}ខែ${dots}ឆ្នាំ ${kh(dt.slice(0,4))}<br><span class="moul">ប្រធានការិយាល័យស្រុកប្រតិបត្តិពាមជរ</span></div></section>`}
 
@@ -421,7 +447,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const i=e.targ
  else if(i.id==='sign')i.blur();
  else if(i.matches?.('.mrow input')){e.preventDefault();const f=i.dataset.f,n=i.closest('.mrow').nextElementSibling;i.blur();n?.querySelector(`[data-f=${f}]`)?.focus()}});
 document.addEventListener('change',e=>{const i=e.target;if(i.matches('.add'))addTo(i);else if(i.matches('.op'))setOpen(i);else if(i.matches('.oe'))setOpenExp(i);else if(i.matches('.mrow input'))setMonth(i);else if(i.id==='per')go(i.value);
- else if(i.dataset.rf||i.dataset.ri)setReag(i);else if(i.dataset.q)setReq(i);
+ else if(i.dataset.rf||i.dataset.ri)setReag(i);else if(i.dataset.q)setReq(i);else if(i.dataset.lu)setLu(i);
  else if(i.dataset.b){const o={t:'b',p:period,f:i.dataset.b,val:i.value.trim()};if(o.f==='inv'&&/[=+@]/.test(o.val)){toast('លេខវិក័យប័ត្រមិនអាចមាន = + @');render();return}apply(o);push(o,'')}});
 document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;tab==='day'?dayList():tab==='set'?setList():monthList()}});
 try{for(const[id,o]of JSON.parse(localStorage.getItem('osoth-q')||'[]'))Q.set(id,o)}catch(e){}
