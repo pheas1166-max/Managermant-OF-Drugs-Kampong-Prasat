@@ -371,7 +371,20 @@ function reag(p){
 const begOf=(d,x)=>(x.beg??'')!==''?x.beg:d.auto[x.id]??'';
 function saveF(t,data){const{auto,...d}=data,val=JSON.stringify(d),old=S.forms[t+'|'+period]||'';if(val===old)return;
  if(val.length>20000){toast('ទិន្នន័យច្រើនពេក');return}const o={t:'f',p:period,f:t,val};apply(o);push(o,old)}
-const oldServer=()=>{$('#main').innerHTML='<p class="empty"><b>Code.gs លើ Google នៅជាកំណែចាស់</b><br>សូមដាក់ Code.gs ថ្មី រួច Deploy > Manage deployments > New version ហើយចុច F5។</p>'};
+/* Code.gs ចាស់៖ បង្ហាញថា App ភ្ជាប់ទៅណា និងឱ្យប្តូរ URL ក្រោយពិនិត្យកំណែ */
+const depId=u=>(RE_API.exec(u)||[])[1]||'', serverV=s=>s.ver||(s.forms?3:2);
+function oldServer(){
+ const id=depId(API),url=!GAS&&!apiOf(API_URL);
+ $('#main').innerHTML=`<div class="login"><h2>Code.gs លើ Google នៅជាកំណែចាស់</h2><p>App V8 • Code.gs ដែលកំពុងភ្ជាប់៖ <b>V${serverV(S)}</b> (ត្រូវការ V4)</p>${GAS?'<p>App នេះបើកពី Google ផ្ទាល់។ ដាក់ Code.gs ថ្មី រួច Deploy > Manage deployments > ✏️ > New version > Deploy ហើយបើក App ឡើងវិញ។</p>':`<p>App កំពុងភ្ជាប់ទៅ Deployment ID៖</p><p style="overflow-wrap:anywhere;color:var(--ink)"><b>${esc(id)}</b></p><p>ក្នុង Apps Script បើក Deploy > Manage deployments ហើយផ្ទៀង Deployment ID។ <b>បើដូចគ្នា</b>៖ ✏️ > New version > Deploy រួចចុចពិនិត្យម្តងទៀត។ <b>បើខុសគ្នា</b>៖ បិទភ្ជាប់ Web app URL ថ្មីខាងក្រោម។</p>`}
+ ${url?`<label>Web app URL (បញ្ចប់ដោយ /exec)<input id="nurl" type="url" autocomplete="off" value="${esc(API)}"></label>`:''}<button class="btn pri" id="nchk">ពិនិត្យម្តងទៀត</button><p id="nmsg" role="alert" class="neg"></p></div>`;
+ $('#nchk').onclick=async()=>{const say=t=>{const e=$('#nmsg');if(e)e.textContent=t},was=API,b=$('#nchk');
+  const u=url?apiOf($('#nurl').value):was;if(url&&!u)return say('URL មិនត្រឹមត្រូវ។ ត្រូវចម្លង Web app URL ដែលបញ្ចប់ដោយ /exec');
+  if(Q.size||flying){flush();return say('កំពុងរក្សាទុក សូមរង់ចាំបន្តិច រួចចុចម្តងទៀត')}
+  b.disabled=true;say('កំពុងពិនិត្យ…');API=u;
+  try{const n=await call('load',S.year);
+   if(!(n.ver>=4)){API=was;b.disabled=false;return say(`URL នេះនៅ V${serverV(n)} ដដែល។ Code.gs ថ្មីមិនទាន់ Deploy ជា New version លើ URL នេះទេ។`)}
+   if(url)store('osoth-api',u);S=null;await go(period);toast('ភ្ជាប់ទៅ Code.gs ថ្មីរួចហើយ')
+  }catch(e){API=was;b.disabled=false;say(e.message||String(e))}}}
 function fld(attr,v,label,type){return `<label>${label}<input ${attr} type="${type==='date'?'date':'text'}" inputmode="${type==='num'?'decimal':'text'}" maxlength="80" autocomplete="off" value="${esc(v??'')}"></label>`}
 
 function vReag(){
